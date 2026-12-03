@@ -103,7 +103,8 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.7 | 2026-12-03 | Rename project and extension branding cleanly to FiltraAE (`manifest.json`, UI brand header, popup, docs, and `filtraae-v1.2.7.zip`) | Draft |
+| 1.2.8 | 2026-12-03 | Ensure active quick filters always start deactivated on logout/re-login or new page load (no ghost active highlight) while keeping presets and favorites saved per portal | Draft |
+| 1.2.7 | 2026-12-03 | Rename project and extension branding cleanly to FiltraAE (`manifest.json`, UI brand header, popup, docs, and `filtraae-v1.2.7.zip`) | Published on GitHub |
 | 1.2.6 | 2026-12-03 | Enforce same-origin URL validation in `page_bridge.js`, remove redundant `host_permissions`, validate MAIN→ISOLATED events, and fix `createDefaultPresets()` when deleting a portal profile while a tab is open | Published on GitHub |
 | 1.2.5 | 2026-12-03 | Automatically fetch and display filtered total record count (`/workflowinstances/totalrecords`) in the Quick Filter top bar | Published on GitHub |
 | 1.2.4 | 2026-12-03 | Add AutomationEdge orange icon, redesign popup cards with live Limpar filtro sync and OnDemand shortcut, and silence 401/403 extension error noise | Published on GitHub |

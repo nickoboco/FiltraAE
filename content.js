@@ -432,6 +432,7 @@
       const res = await chrome.storage.local.get([key]);
       if (store.scopeKey !== scopeKey) return;
 
+      let hadSavedFilter = false;
       const saved = res?.[key];
       if (saved && typeof saved === "object") {
         if (Array.isArray(saved.presets)) store.presets = saved.presets;
@@ -453,42 +454,26 @@
             saved.knownAgents
           ).list;
         }
-        if (saved.lastFilter) {
-          store.appliedFilter = cloneFilter(saved.lastFilter);
-          store.draftFilter = cloneFilter(saved.lastFilter);
-          store.isApplyingOnPage = hasAnyFilterValue(store.appliedFilter);
-        }
-        if (saved.activePresetId) store.activePresetId = saved.activePresetId;
+        hadSavedFilter = Boolean(saved.lastFilter || saved.activePresetId);
       }
       store.profileLoaded = true;
+      if (hadSavedFilter) {
+        saveStorage();
+      }
     } catch {
       // Ignore storage errors
     }
 
+    // Active filters always start deactivated on new login/session load so users click to activate cleanly
+    window.dispatchEvent(
+      new CustomEvent("ae-qf-apply", {
+        detail: { active: false, searchFilters: null, skipRefresh: true }
+      })
+    );
     renderBar();
     window.dispatchEvent(new CustomEvent("ae-qf-fetch-catalogs"));
 
-    if (
-      isRequestsPage() &&
-      store.scopeKey === scopeKey &&
-      !store.autoAppliedThisMount &&
-      hasAnyFilterValue(store.appliedFilter)
-    ) {
-      store.autoAppliedThisMount = true;
-      setTimeout(() => {
-        if (
-          isRequestsPage() &&
-          store.scopeKey === scopeKey &&
-          hasAnyFilterValue(store.appliedFilter)
-        ) {
-          applyFilterToPage(
-            store.appliedFilter,
-            store.activePresetId,
-            false
-          );
-        }
-      }, 250);
-    } else if (isRequestsPage() && store.scopeKey === scopeKey) {
+    if (isRequestsPage() && store.scopeKey === scopeKey) {
       window.dispatchEvent(
         new CustomEvent("ae-qf-fetch-total", { detail: { searchFilters: null } })
       );
@@ -1601,6 +1586,17 @@
     const detail = e.detail || {};
     if (!detail.scopeKey && !detail.orgCode) {
       cancelAutoApply();
+      if (
+        store.scopeKey &&
+        store.profileLoaded &&
+        (hasAnyFilterValue(store.appliedFilter) || store.activePresetId)
+      ) {
+        store.appliedFilter = createEmptyFilter();
+        store.draftFilter = createEmptyFilter();
+        store.activePresetId = null;
+        store.isApplyingOnPage = false;
+        saveStorage();
+      }
       store.scopeKey = null;
       store.orgCode = null;
       resetProfileStore();

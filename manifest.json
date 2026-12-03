@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FiltraAE",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "FiltraAE: filtre requests do AutomationEdge em 1 clique por status, dia, agent, workflow, ID e presets.",
   "permissions": ["storage"],
   "icons": {
