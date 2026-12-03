@@ -1,17 +1,17 @@
-# Chrome Web Store & Edge Add-ons Listing — Quick Filter for AutomationEdge Requests
+# Chrome Web Store & Edge Add-ons Listing — FiltraAE
 
 > Last Updated: 2026-12-03
 
 ## Store Listing (Página Pública — Português BR)
 
 **Nome da extensão (Extension Name)** [OBRIGATÓRIO — deve bater exatamente com `manifest.json`]
-Quick Filter for AutomationEdge Requests
+FiltraAE
 
 **Resumo (Short Description — máx. 132 caracteres)** [OBRIGATÓRIO]
 Filtre requests do AutomationEdge OnDemand em 1 clique por status, dia, agent, workflow, request ID e presets salvos.
 
 **Descrição detalhada (Detailed Description)** [OBRIGATÓRIO]
-O Quick Filter for AutomationEdge Requests adiciona uma barra compacta de filtros rápidos no topo da página de Requests do AutomationEdge OnDemand, permitindo encontrar execuções em segundos sem precisar montar consultas avançadas passo a passo toda vez.
+O FiltraAE adiciona uma barra compacta de filtros rápidos no topo da página de Requests do AutomationEdge OnDemand, permitindo encontrar execuções em segundos sem precisar montar consultas avançadas passo a passo toda vez.
 
 Observação: esta é uma ferramenta independente e não oficial de produtividade, sem vínculo ou endosso da AutomationEdge.
 
@@ -55,7 +55,7 @@ Portuguese (Brazil) / Português (Brasil)
 | Small Promo Tile [RECOMMENDED] | 440×280 PNG | ✅ Ready | `store-assets/promo-440x280.png` |
 
 ### Screenshot Notes
-- Capture `1280×800` screenshot on `https://ondemand.automationedge.com/#/requests/list` showing the Quick Filter bar expanded with Status/Agent buttons and filtered rows below (blur any sensitive tenant/customer workflow names if needed).
+- Capture `1280×800` screenshot on `https://ondemand.automationedge.com/#/requests/list` showing the FiltraAE bar expanded with Status/Agent buttons and filtered rows below (blur any sensitive tenant/customer workflow names if needed).
 
 ## Permissions Justification
 
@@ -78,7 +78,7 @@ Portuguese (Brazil) / Português (Brasil)
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-`https://github.com/nickoboco/quick-filter-automationedge-requests/blob/main/PRIVACY.md` (or enable GitHub Pages for a standalone HTML URL).
+`https://github.com/nickoboco/FiltraAE/blob/main/PRIVACY.md` (or enable GitHub Pages for a standalone HTML URL).
 
 ## Distribution
 
@@ -94,16 +94,17 @@ Nickolas Selhorst
 nickolas.selhorst@gmail.com
 
 **Support URL / Email** [RECOMMENDED]
-`https://github.com/nickoboco/quick-filter-automationedge-requests/issues`
+`https://github.com/nickoboco/FiltraAE/issues`
 
 **Homepage URL** [RECOMMENDED]
-`https://github.com/nickoboco/quick-filter-automationedge-requests`
+`https://github.com/nickoboco/FiltraAE`
 
 ## Version History
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.6 | 2026-12-03 | Enforce same-origin URL validation in `page_bridge.js`, remove redundant `host_permissions`, validate MAIN→ISOLATED events, and fix `createDefaultPresets()` when deleting a portal profile while a tab is open | Draft |
+| 1.2.7 | 2026-12-03 | Rename project and extension branding cleanly to FiltraAE (`manifest.json`, UI brand header, popup, docs, and `filtraae-v1.2.7.zip`) | Draft |
+| 1.2.6 | 2026-12-03 | Enforce same-origin URL validation in `page_bridge.js`, remove redundant `host_permissions`, validate MAIN→ISOLATED events, and fix `createDefaultPresets()` when deleting a portal profile while a tab is open | Published on GitHub |
 | 1.2.5 | 2026-12-03 | Automatically fetch and display filtered total record count (`/workflowinstances/totalrecords`) in the Quick Filter top bar | Published on GitHub |
 | 1.2.4 | 2026-12-03 | Add AutomationEdge orange icon, redesign popup cards with live Limpar filtro sync and OnDemand shortcut, and silence 401/403 extension error noise | Published on GitHub |
 | 1.2.3 | 2026-12-03 | Ignore detached input blur commits when favoriting/re-rendering and require exact applied match for active favorite pills | Published on GitHub |

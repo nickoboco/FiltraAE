@@ -1,9 +1,9 @@
-# Quick Filter for AutomationEdge Requests
+# FiltraAE
 
 <img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/71cf7d06-5fd4-4045-b316-47ef3b29225f" />
 
 
-> Unofficial Chrome & Microsoft Edge (Manifest V3) extension that adds an instant quick-filter bar to `https://ondemand.automationedge.com/#/requests/list`.
+> Extensão não oficial para Chrome & Microsoft Edge (Manifest V3) — **FiltraAE** adiciona uma barra de filtros rápidos instantânea em `https://ondemand.automationedge.com/#/requests/list`.
 
 *[Leia em Português abaixo](#português-brasil)*
 
@@ -32,7 +32,7 @@
 powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
 ```
 
-Outputs `dist/quick-filter-automationedge-requests-v<version>.zip` with only runtime extension files.
+Outputs `dist/filtraae-v<version>.zip` with only runtime extension files.
 
 ## Privacy
 

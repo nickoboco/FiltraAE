@@ -970,7 +970,7 @@
       ? "Filtro rápido ativo na tabela"
       : "Sem filtro rápido ativo";
     brand.appendChild(dot);
-    brand.appendChild(el("span", null, "Quick Filter"));
+    brand.appendChild(el("span", null, "FiltraAE"));
     if (store.orgCode) {
       const orgBadge = el("span", "ae-qf-org-badge", store.orgCode);
       orgBadge.title = `Perfil isolado para o portal ${store.orgCode}`;

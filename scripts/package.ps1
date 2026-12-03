@@ -7,7 +7,7 @@ $version = $manifest.version
 $distDir = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
-$zipName = "quick-filter-automationedge-requests-v$version.zip"
+$zipName = "filtraae-v$version.zip"
 $zipPath = Join-Path $distDir $zipName
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 

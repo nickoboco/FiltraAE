@@ -1,8 +1,8 @@
-# Privacy Policy for Quick Filter for AutomationEdge Requests
+# Privacy Policy for FiltraAE
 
 Last updated: 2026-12-03
 
-Quick Filter for AutomationEdge Requests ("the Extension") is an independent, unofficial browser productivity tool designed to make filtering easier on the AutomationEdge OnDemand Requests page (`https://ondemand.automationedge.com`).
+FiltraAE ("the Extension") is an independent, unofficial browser productivity tool designed to make filtering easier on the AutomationEdge OnDemand Requests page (`https://ondemand.automationedge.com`).
 
 ## What Data Is Stored
 
@@ -26,7 +26,7 @@ The Extension stores the following configuration data **locally on your device o
 ## Data Retention and Deletion
 
 - Local data remains on your device until you clear it or uninstall the Extension.
-- You can clear active/saved filter state at any time using the **Limpar tudo** button in the filter bar or **Limpar salvo** in the Extension popup. Uninstalling the Extension removes all locally stored Extension data.
+- You can clear active/saved filter state at any time using the **Limpar tudo** button in the filter bar or **Limpar filtro salvo** in the Extension popup. Uninstalling the Extension removes all locally stored Extension data.
 
 ## Changes to This Policy
 
