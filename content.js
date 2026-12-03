@@ -365,7 +365,9 @@
     isApplyingOnPage: false,
     autoAppliedThisMount: false,
     savingPresetOpen: false,
-    lastApiError: null
+    lastApiError: null,
+    totalRecords: null,
+    totalRecordsLoading: false
   };
 
   function resetProfileStore() {
@@ -384,6 +386,8 @@
     store.autoAppliedThisMount = false;
     store.savingPresetOpen = false;
     store.lastApiError = null;
+    store.totalRecords = null;
+    store.totalRecordsLoading = false;
   }
 
   async function loadGlobalPrefs() {
@@ -477,6 +481,10 @@
           );
         }
       }, 250);
+    } else if (isRequestsPage() && store.scopeKey === scopeKey) {
+      window.dispatchEvent(
+        new CustomEvent("ae-qf-fetch-total", { detail: { searchFilters: null } })
+      );
     }
   }
 
@@ -874,6 +882,29 @@
     }
   }
 
+  function formatTotalBadgeText() {
+    if (store.totalRecordsLoading) return "Total: ...";
+    if (typeof store.totalRecords === "number") {
+      return `Total: ${store.totalRecords.toLocaleString("pt-BR")}`;
+    }
+    return "Total: —";
+  }
+
+  function updateTotalBadge() {
+    const badge = document.getElementById("ae-qf-total-badge");
+    if (!badge) return;
+    const hasActive =
+      store.isApplyingOnPage && hasAnyFilterValue(store.appliedFilter);
+    badge.className = `ae-qf-total-badge${
+      store.totalRecordsLoading
+        ? " is-loading"
+        : hasActive && typeof store.totalRecords === "number"
+        ? " is-filtered"
+        : ""
+    }`;
+    badge.textContent = formatTotalBadgeText();
+  }
+
   function renderBar() {
     const bar = document.getElementById("ae-qf-bar");
     if (!bar) return;
@@ -1042,6 +1073,30 @@
     // Header actions
     const headerActions = el("div", "ae-qf-header-actions");
 
+    const totalBadge = el(
+      "button",
+      `ae-qf-total-badge${
+        store.totalRecordsLoading
+          ? " is-loading"
+          : hasActive && typeof store.totalRecords === "number"
+          ? " is-filtered"
+          : ""
+      }`,
+      formatTotalBadgeText()
+    );
+    totalBadge.type = "button";
+    totalBadge.id = "ae-qf-total-badge";
+    totalBadge.title =
+      "Total de registros retornados pelo filtro atual (clique para atualizar)";
+    totalBadge.addEventListener("click", (e) => {
+      e.stopPropagation();
+      window.dispatchEvent(
+        new CustomEvent("ae-qf-fetch-total", {
+          detail: { searchFilters: buildSearchFilters(store.appliedFilter) }
+        })
+      );
+    });
+
     const clearBtn = el("button", "ae-qf-btn ae-qf-btn-danger-ghost", "Limpar tudo");
     clearBtn.type = "button";
     clearBtn.addEventListener("click", clearAllFilters);
@@ -1058,6 +1113,7 @@
       renderBar();
     });
 
+    headerActions.appendChild(totalBadge);
     headerActions.appendChild(clearBtn);
     headerActions.appendChild(toggleBtn);
 
@@ -1446,6 +1502,7 @@
     });
     extraInput.addEventListener("blur", () => {
       setTimeout(() => {
+        if (!extraInput.isConnected) return;
         if (
           store.draftFilter.extraValue.trim() !==
           store.appliedFilter.extraValue.trim()
@@ -1556,6 +1613,28 @@
 
   window.addEventListener("ae-qf-session-ready", () => {
     window.dispatchEvent(new CustomEvent("ae-qf-fetch-catalogs"));
+    if (isRequestsPage()) {
+      window.dispatchEvent(
+        new CustomEvent("ae-qf-fetch-total", {
+          detail: { searchFilters: buildSearchFilters(store.appliedFilter) }
+        })
+      );
+    }
+  });
+
+  window.addEventListener("ae-qf-total-records", (e) => {
+    const detail = e.detail || {};
+    if (detail.scopeKey && store.scopeKey && detail.scopeKey !== store.scopeKey) {
+      return;
+    }
+    store.totalRecordsLoading = Boolean(detail.loading);
+    if (!store.totalRecordsLoading) {
+      store.totalRecords =
+        typeof detail.total === "number" && Number.isFinite(detail.total)
+          ? detail.total
+          : null;
+    }
+    updateTotalBadge();
   });
 
   window.addEventListener("ae-qf-native-yield", () => {
@@ -1563,6 +1642,8 @@
     store.isApplyingOnPage = false;
     store.activePresetId = null;
     store.lastApiError = null;
+    store.totalRecords = null;
+    store.totalRecordsLoading = false;
     store.appliedFilter = createEmptyFilter();
     store.draftFilter = createEmptyFilter();
     saveStorage();

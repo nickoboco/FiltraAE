@@ -11,7 +11,9 @@
     orgCode: null,
     scopeKey: null,
     programmaticTrigger: false,
-    catalogFetchedAt: 0
+    catalogFetchedAt: 0,
+    totalFetchController: null,
+    totalFetchSeq: 0
   };
 
   function emit(name, detail) {
@@ -40,6 +42,13 @@
     state.orgCode = null;
     state.scopeKey = null;
     state.catalogFetchedAt = 0;
+    if (state.totalFetchController) {
+      try {
+        state.totalFetchController.abort();
+      } catch {}
+      state.totalFetchController = null;
+    }
+    state.totalFetchSeq += 1;
     emit("ae-qf-scope-changed", { scopeKey: null, orgCode: null });
   }
 
@@ -231,6 +240,21 @@
       }
     }
 
+    if (info && cleanPath.endsWith("/workflowinstances/totalrecords")) {
+      this.addEventListener("load", () => {
+        if (this.status >= 200 && this.status < 300) {
+          const total = parseTotalRecords(this.responseText);
+          if (total !== null) {
+            emit("ae-qf-total-records", {
+              total,
+              loading: false,
+              scopeKey: state.scopeKey
+            });
+          }
+        }
+      });
+    }
+
     if (
       info &&
       info.url &&
@@ -288,6 +312,86 @@
       setTimeout(() => {
         state.programmaticTrigger = false;
       }, 50);
+    }
+  }
+
+  function parseTotalRecords(text) {
+    if (text === null || text === undefined) return null;
+    const trimmed = String(text).trim();
+    if (!trimmed) return null;
+    if (/^\d+$/.test(trimmed)) return Number(trimmed);
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "number" && Number.isFinite(parsed)) return parsed;
+      if (typeof parsed?.totalRecords === "number") return parsed.totalRecords;
+      if (typeof parsed?.total === "number") return parsed.total;
+      if (typeof parsed?.count === "number") return parsed.count;
+    } catch {
+      // Non-JSON totalrecords response
+    }
+    return null;
+  }
+
+  async function fetchTotalRecords(searchFilters) {
+    if (!state.sessionToken || typeof fetch !== "function") return;
+    if (state.totalFetchController) {
+      try {
+        state.totalFetchController.abort();
+      } catch {}
+      state.totalFetchController = null;
+    }
+    const seq = ++state.totalFetchSeq;
+    const scopeAtStart = state.scopeKey;
+    const ctrl =
+      typeof AbortController === "function" ? new AbortController() : null;
+    state.totalFetchController = ctrl;
+    emit("ae-qf-total-records", {
+      loading: true,
+      total: null,
+      scopeKey: scopeAtStart
+    });
+
+    try {
+      const res = await fetch(`${state.baseUrl}/workflowinstances/totalrecords`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-session-token": state.sessionToken
+        },
+        body: JSON.stringify({ searchFilters: searchFilters ?? null }),
+        credentials: "same-origin",
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      });
+      if (seq !== state.totalFetchSeq || state.scopeKey !== scopeAtStart) return;
+      if (!res.ok) {
+        if (res.status === 401) {
+          state.sessionToken = null;
+          state.active = false;
+        }
+        emit("ae-qf-total-records", {
+          loading: false,
+          total: null,
+          scopeKey: scopeAtStart
+        });
+        return;
+      }
+      const total = parseTotalRecords(await res.text());
+      if (seq === state.totalFetchSeq && state.scopeKey === scopeAtStart) {
+        emit("ae-qf-total-records", {
+          loading: false,
+          total,
+          scopeKey: scopeAtStart
+        });
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (seq === state.totalFetchSeq && state.scopeKey === scopeAtStart) {
+        emit("ae-qf-total-records", {
+          loading: false,
+          total: null,
+          scopeKey: scopeAtStart
+        });
+      }
     }
   }
 
@@ -405,6 +509,7 @@
         const clearedNative = clearNativeUiIfNeeded();
         const triggered = clearedNative ? true : triggerNativeTableRefresh();
         emit("ae-qf-apply-ack", { triggered, active: false });
+        fetchTotalRecords(null);
       }
       return;
     }
@@ -415,7 +520,19 @@
       const clearedNative = clearNativeUiIfNeeded();
       const triggered = clearedNative ? true : triggerNativeTableRefresh();
       emit("ae-qf-apply-ack", { triggered, active: state.active });
+      fetchTotalRecords(state.searchFilters);
     }
+  });
+
+  window.addEventListener("ae-qf-fetch-total", (e) => {
+    const detail = e.detail || {};
+    const sf =
+      detail.searchFilters !== undefined
+        ? detail.searchFilters
+        : state.active
+        ? state.searchFilters
+        : null;
+    fetchTotalRecords(sf);
   });
 
   window.addEventListener("ae-qf-fetch-catalogs", () => {

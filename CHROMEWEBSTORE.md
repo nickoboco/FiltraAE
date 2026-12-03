@@ -107,7 +107,8 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.4 | 2026-12-03 | Add AutomationEdge orange icon, redesign popup cards with live Limpar filtro sync and OnDemand shortcut, and silence 401/403 extension error noise | Draft |
+| 1.2.5 | 2026-12-03 | Automatically fetch and display filtered total record count (`/workflowinstances/totalrecords`) in the Quick Filter top bar | Draft |
+| 1.2.4 | 2026-12-03 | Add AutomationEdge orange icon, redesign popup cards with live Limpar filtro sync and OnDemand shortcut, and silence 401/403 extension error noise | Published on GitHub |
 | 1.2.3 | 2026-12-03 | Ignore detached input blur commits when favoriting/re-rendering and require exact applied match for active favorite pills | Published on GitHub |
 | 1.2.2 | 2026-12-03 | Fix newly favorited workflow pill toggle state (`appliedFilter` check) and validate 22 E2E usability scenarios | Published on GitHub |
 | 1.2.1 | 2026-12-03 | Isolate presets, favorites, hidden agents, catalogs, and last filter per tenant/portal (orgCode) across login switches | Published on GitHub |

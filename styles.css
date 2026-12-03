@@ -70,6 +70,41 @@
   letter-spacing: 0.03em;
 }
 
+.ae-qf-total-badge {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ae-qf-surface);
+  border: 1px solid var(--ae-qf-border);
+  color: var(--ae-qf-text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ae-qf-total-badge:hover {
+  border-color: var(--ae-qf-accent);
+}
+
+.ae-qf-total-badge.is-filtered {
+  background: rgba(255, 107, 0, 0.12);
+  border-color: rgba(255, 107, 0, 0.45);
+  color: #e55f00;
+}
+
+[data-bs-theme="dark"] .ae-qf-total-badge.is-filtered {
+  background: rgba(255, 138, 43, 0.18);
+  border-color: rgba(255, 138, 43, 0.5);
+  color: #ffa65c;
+}
+
+.ae-qf-total-badge.is-loading {
+  color: var(--ae-qf-muted);
+  opacity: 0.85;
+}
+
 .ae-qf-brand-dot {
   width: 8px;
   height: 8px;
