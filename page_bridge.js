@@ -52,18 +52,48 @@
     emit("ae-qf-scope-changed", { scopeKey: null, orgCode: null });
   }
 
-  function extractBaseAndOrg(url) {
+  function getPageOrigin() {
+    return typeof window.location?.origin === "string" &&
+      window.location.origin !== "null"
+      ? window.location.origin
+      : "https://ondemand.automationedge.com";
+  }
+
+  function resolveSameOriginUrl(url) {
     if (!url || typeof url !== "string") return null;
-    const restIdx = url.indexOf("/aeengine/rest");
-    if (restIdx !== -1) {
-      state.baseUrl = url.slice(0, restIdx + "/aeengine/rest".length);
+    try {
+      const origin = getPageOrigin();
+      const parsed = new URL(url, origin);
+      if (
+        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+        parsed.origin === origin
+      ) {
+        return parsed;
+      }
+    } catch {
+      // Invalid URL
     }
-    const tenantMatch = url.match(/\/tenants\/([^/?#]+)\//);
+    return null;
+  }
+
+  function extractBaseAndOrg(url) {
+    const parsed = resolveSameOriginUrl(url);
+    if (!parsed) return null;
+    const pathname = parsed.pathname || "";
+    const restIdx = pathname.indexOf("/aeengine/rest");
+    if (restIdx !== -1) {
+      const candidateBase =
+        parsed.origin + pathname.slice(0, restIdx + "/aeengine/rest".length);
+      if (resolveSameOriginUrl(candidateBase)) {
+        state.baseUrl = candidateBase;
+      }
+    }
+    const tenantMatch = pathname.match(/\/tenants\/([^/?#]+)\//);
     if (tenantMatch && tenantMatch[1] && tenantMatch[1].toLowerCase() !== "all") {
       setOrgCode(tenantMatch[1]);
       return tenantMatch[1];
     }
-    const agentMatch = url.match(/\/aeengine\/rest\/([^/?#]+)\/(?:monitoring\/)?agents/);
+    const agentMatch = pathname.match(/\/aeengine\/rest\/([^/?#]+)\/(?:monitoring\/)?agents/);
     if (agentMatch && agentMatch[1] && agentMatch[1].toLowerCase() !== "tenants") {
       setOrgCode(agentMatch[1]);
       return agentMatch[1];
@@ -72,8 +102,9 @@
   }
 
   function isTargetSearchEndpoint(url) {
-    if (!url || typeof url !== "string") return false;
-    const path = url.split("?")[0];
+    const parsed = resolveSameOriginUrl(url);
+    if (!parsed) return false;
+    const path = parsed.pathname;
     return (
       path.endsWith("/workflowinstances") ||
       path.endsWith("/workflowinstances/totalrecords") ||
@@ -177,9 +208,12 @@
 
   XMLHttpRequest.prototype.open = function (method, url) {
     const urlStr = String(url || "");
+    const parsed = resolveSameOriginUrl(urlStr);
     this.__aeQf = {
       method: String(method || "GET").toUpperCase(),
       url: urlStr,
+      pathname: parsed ? parsed.pathname : "",
+      sameOrigin: Boolean(parsed),
       orgFromUrl: extractBaseAndOrg(urlStr)
     };
     return origOpen.apply(this, arguments);
@@ -187,6 +221,7 @@
 
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
     if (
+      this.__aeQf?.sameOrigin &&
       typeof name === "string" &&
       name.toLowerCase() === "x-session-token" &&
       value
@@ -210,14 +245,14 @@
   XMLHttpRequest.prototype.send = function (body) {
     const info = this.__aeQf;
     let outgoingBody = body;
-    const cleanPath = info?.url ? info.url.split("?")[0] : "";
+    const cleanPath = info?.sameOrigin ? info.pathname : "";
 
-    if (info && cleanPath.endsWith("/logout")) {
+    if (info?.sameOrigin && cleanPath.endsWith("/logout")) {
       state.sessionToken = null;
       resetSessionScope();
     }
 
-    if (info && cleanPath.endsWith("/authenticate")) {
+    if (info?.sameOrigin && cleanPath.endsWith("/authenticate")) {
       this.addEventListener("load", () => {
         if (this.status >= 200 && this.status < 300 && this.responseText) {
           try {
@@ -230,7 +265,7 @@
       });
     }
 
-    if (info && info.method === "POST" && isTargetSearchEndpoint(info.url)) {
+    if (info?.sameOrigin && info.method === "POST" && isTargetSearchEndpoint(info.url)) {
       if (state.active) {
         outgoingBody = JSON.stringify({ searchFilters: state.searchFilters });
         setTimeout(() => clearNativeLocalStorage(), 0);
@@ -240,7 +275,7 @@
       }
     }
 
-    if (info && cleanPath.endsWith("/workflowinstances/totalrecords")) {
+    if (info?.sameOrigin && cleanPath.endsWith("/workflowinstances/totalrecords")) {
       this.addEventListener("load", () => {
         if (this.status >= 200 && this.status < 300) {
           const total = parseTotalRecords(this.responseText);
@@ -255,11 +290,7 @@
       });
     }
 
-    if (
-      info &&
-      info.url &&
-      info.url.split("?")[0].endsWith("/workflowinstances")
-    ) {
+    if (info?.sameOrigin && cleanPath.endsWith("/workflowinstances")) {
       this.addEventListener("load", () => {
         if (this.status >= 200 && this.status < 300 && this.responseText) {
           collectCatalogFromInstances(this.responseText);
@@ -334,6 +365,10 @@
 
   async function fetchTotalRecords(searchFilters) {
     if (!state.sessionToken || typeof fetch !== "function") return;
+    const targetUrl = resolveSameOriginUrl(
+      `${state.baseUrl}/workflowinstances/totalrecords`
+    );
+    if (!targetUrl) return;
     if (state.totalFetchController) {
       try {
         state.totalFetchController.abort();
@@ -352,7 +387,7 @@
     });
 
     try {
-      const res = await fetch(`${state.baseUrl}/workflowinstances/totalrecords`, {
+      const res = await fetch(targetUrl.toString(), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -397,7 +432,9 @@
 
   async function fetchJsonWithToken(url) {
     if (!state.sessionToken) return null;
-    const res = await fetch(url, {
+    const targetUrl = resolveSameOriginUrl(url);
+    if (!targetUrl) return null;
+    const res = await fetch(targetUrl.toString(), {
       method: "GET",
       headers: {
         "Content-Type": "application/json",

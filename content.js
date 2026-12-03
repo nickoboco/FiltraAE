@@ -345,6 +345,13 @@
     return parts.join(" • ");
   }
 
+  function createDefaultPresets() {
+    return DEFAULT_PRESETS.map((p) => ({
+      ...p,
+      filter: cloneFilter(p.filter)
+    }));
+  }
+
   const store = {
     loaded: false,
     profileLoaded: false,
@@ -353,7 +360,7 @@
     collapsed: false,
     showMoreStatuses: false,
     showMoreAgents: false,
-    presets: [...DEFAULT_PRESETS],
+    presets: createDefaultPresets(),
     favoriteWorkflows: [],
     favoriteAgents: [],
     hiddenAgents: [],
@@ -373,7 +380,7 @@
   function resetProfileStore() {
     store.profileLoaded = false;
     store.showMoreAgents = false;
-    store.presets = [...DEFAULT_PRESETS];
+    store.presets = createDefaultPresets();
     store.favoriteWorkflows = [];
     store.favoriteAgents = [];
     store.hiddenAgents = [];
@@ -516,13 +523,28 @@
     }
   }
 
-  function mergeUnique(existing, incoming) {
-    const set = new Set(existing);
+  const MAX_CATALOG_ITEM_LEN = 160;
+  const ORG_CODE_RE = /^[A-Z0-9_-]{1,64}$/;
+
+  function sanitizeOrgScope(rawScope, rawOrg) {
+    if (typeof rawOrg !== "string" || typeof rawScope !== "string") return null;
+    const org = rawOrg.trim().toUpperCase();
+    if (!ORG_CODE_RE.test(org) || org === "ALL") return null;
+    const expectedScope = `org:${org}`;
+    if (rawScope !== expectedScope) return null;
+    return { scopeKey: expectedScope, orgCode: org };
+  }
+
+  function mergeUnique(existing, incoming, maxItems = 250) {
+    const safeExisting = Array.isArray(existing) ? existing : [];
+    const set = new Set(safeExisting);
     let changed = false;
-    for (const item of incoming || []) {
+    const items = Array.isArray(incoming) ? incoming.slice(0, maxItems) : [];
+    for (const item of items) {
       if (typeof item === "string") {
         const trimmed = item.trim();
-        if (trimmed && !set.has(trimmed)) {
+        if (trimmed && trimmed.length <= MAX_CATALOG_ITEM_LEN && !set.has(trimmed)) {
+          if (set.size >= maxItems) break;
           set.add(trimmed);
           changed = true;
         }
@@ -1577,9 +1599,7 @@
   // Listen to portal scope, catalog data & native yield events from page_bridge.js
   window.addEventListener("ae-qf-scope-changed", (e) => {
     const detail = e.detail || {};
-    const nextScope = detail.scopeKey || null;
-    const nextOrg = detail.orgCode || null;
-    if (!nextScope) {
+    if (!detail.scopeKey && !detail.orgCode) {
       cancelAutoApply();
       store.scopeKey = null;
       store.orgCode = null;
@@ -1587,17 +1607,24 @@
       if (document.getElementById("ae-qf-bar")) renderBar();
       return;
     }
-    if (nextScope !== store.scopeKey || !store.profileLoaded) {
-      loadProfileForScope(nextScope, nextOrg);
+    const valid = sanitizeOrgScope(detail.scopeKey, detail.orgCode);
+    if (!valid) return;
+    if (valid.scopeKey !== store.scopeKey || !store.profileLoaded) {
+      loadProfileForScope(valid.scopeKey, valid.orgCode);
     }
   });
 
   window.addEventListener("ae-qf-catalog-items", (e) => {
     const detail = e.detail || {};
     if (!store.scopeKey) return;
-    if (detail.scopeKey && detail.scopeKey !== store.scopeKey) return;
-    const wfMerged = mergeUnique(store.knownWorkflows, detail.workflows);
-    const agMerged = mergeUnique(store.knownAgents, detail.agents);
+    if (
+      typeof detail.scopeKey !== "string" ||
+      detail.scopeKey !== store.scopeKey
+    ) {
+      return;
+    }
+    const wfMerged = mergeUnique(store.knownWorkflows, detail.workflows, 250);
+    const agMerged = mergeUnique(store.knownAgents, detail.agents, 150);
     if (wfMerged.changed || agMerged.changed) {
       store.knownWorkflows = wfMerged.list;
       store.knownAgents = agMerged.list;
@@ -1652,16 +1679,24 @@
 
   window.addEventListener("ae-qf-api-error", (e) => {
     const detail = e.detail || {};
-    let msg = detail.response || "Erro ao consultar API";
+    const rawResp =
+      typeof detail.response === "string" ? detail.response.slice(0, 400) : "";
+    let msg = rawResp || "Erro ao consultar API";
     try {
-      const parsed = JSON.parse(detail.response);
-      if (parsed?.message) msg = parsed.message;
+      const parsed = JSON.parse(rawResp);
+      if (typeof parsed?.message === "string" && parsed.message.trim()) {
+        msg = parsed.message.slice(0, 300);
+      }
     } catch {
       // Keep raw response snippet
     }
+    const statusNum =
+      typeof detail.status === "number" && Number.isInteger(detail.status)
+        ? detail.status
+        : 500;
     store.lastApiError = {
-      status: detail.status || 500,
-      summary: msg
+      status: statusNum,
+      summary: msg.slice(0, 300)
     };
     if (
       document.getElementById("ae-qf-bar") &&
@@ -1691,7 +1726,7 @@
         if (!change) return;
         const nv = change.newValue;
         if (!nv) {
-          store.presets = getDefaultPresets();
+          store.presets = createDefaultPresets();
           store.favoriteWorkflows = [];
           store.favoriteAgents = [];
           store.hiddenAgents = [];

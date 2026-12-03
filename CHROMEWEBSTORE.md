@@ -66,7 +66,7 @@ English
 | Permission | Type | Justification |
 |------------|------|---------------|
 | `storage` | permissions | Stores user-created filter presets, pinned favorite workflows/agents, bar collapsed state, and last used filter locally in the browser. |
-| `https://ondemand.automationedge.com/*` | host_permissions | Required to display the quick filter toolbar inside the AutomationEdge OnDemand Requests page and apply filters using the user's existing authenticated session. |
+| `https://ondemand.automationedge.com/*` | content_scripts.matches | Required to display the quick filter toolbar inside the AutomationEdge OnDemand Requests page and apply filters using the user's existing authenticated session (no broad `host_permissions` needed). |
 
 ## Privacy & Data Use
 
@@ -107,7 +107,8 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.5 | 2026-12-03 | Automatically fetch and display filtered total record count (`/workflowinstances/totalrecords`) in the Quick Filter top bar | Draft |
+| 1.2.6 | 2026-12-03 | Enforce same-origin URL validation in `page_bridge.js`, remove redundant `host_permissions`, validate MAIN→ISOLATED events, and fix `createDefaultPresets()` when deleting a portal profile while a tab is open | Draft |
+| 1.2.5 | 2026-12-03 | Automatically fetch and display filtered total record count (`/workflowinstances/totalrecords`) in the Quick Filter top bar | Published on GitHub |
 | 1.2.4 | 2026-12-03 | Add AutomationEdge orange icon, redesign popup cards with live Limpar filtro sync and OnDemand shortcut, and silence 401/403 extension error noise | Published on GitHub |
 | 1.2.3 | 2026-12-03 | Ignore detached input blur commits when favoriting/re-rendering and require exact applied match for active favorite pills | Published on GitHub |
 | 1.2.2 | 2026-12-03 | Fix newly favorited workflow pill toggle state (`appliedFilter` check) and validate 22 E2E usability scenarios | Published on GitHub |
