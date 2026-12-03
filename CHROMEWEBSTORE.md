@@ -39,7 +39,7 @@ PERMISSIONS
 SUPPORT
 Found a bug or have a feature suggestion? Open an issue in our public GitHub repository or email nickolas.selhorst@gmail.com.
 
-Version 1.2.0 — Profiles, favorites, hidden agents, presets, and last filters are now isolated per AutomationEdge portal/company (tenant), so switching accounts on the same domain never mixes favorites or workflows across companies.
+Version 1.2.1 — Profiles, favorites, hidden agents, presets, and last filters are now isolated per AutomationEdge portal/company (tenant), so switching accounts on the same domain never mixes favorites or workflows across companies.
 
 **Category** [REQUIRED]
 Productivity
@@ -107,7 +107,7 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.0 | 2026-12-03 | Isolate presets, favorites, hidden agents, catalogs, and last filter per tenant/portal (orgCode) | Draft |
+| 1.2.1 | 2026-12-03 | Isolate presets, favorites, hidden agents, catalogs, and last filter per tenant/portal (orgCode) across login switches | Draft |
 | 1.1.1 | 2026-12-03 | Use exact match (eq) when selecting a workflow from dropdown/favorites and add Exact (=) / Contains (~) toggle | Published on GitHub |
 | 1.1.0 | 2026-12-03 | Toggle off active presets on second click, hide/restore legacy agents under + Mais, and add quick × remove button on favorite workflow pills | Published on GitHub |
 | 1.0.0 | 2026-12-03 | Initial release with instant quick filters, agent chips, workflow autocomplete, favorites, presets, and collapsible bar | Published on GitHub |

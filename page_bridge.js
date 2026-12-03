@@ -44,7 +44,7 @@
   }
 
   function extractBaseAndOrg(url) {
-    if (!url || typeof url !== "string") return;
+    if (!url || typeof url !== "string") return null;
     const restIdx = url.indexOf("/aeengine/rest");
     if (restIdx !== -1) {
       state.baseUrl = url.slice(0, restIdx + "/aeengine/rest".length);
@@ -52,11 +52,14 @@
     const tenantMatch = url.match(/\/tenants\/([^/?#]+)\//);
     if (tenantMatch && tenantMatch[1] && tenantMatch[1].toLowerCase() !== "all") {
       setOrgCode(tenantMatch[1]);
+      return tenantMatch[1];
     }
     const agentMatch = url.match(/\/aeengine\/rest\/([^/?#]+)\/(?:monitoring\/)?agents/);
     if (agentMatch && agentMatch[1] && agentMatch[1].toLowerCase() !== "tenants") {
       setOrgCode(agentMatch[1]);
+      return agentMatch[1];
     }
+    return null;
   }
 
   function isTargetSearchEndpoint(url) {
@@ -164,11 +167,12 @@
   const origSend = XMLHttpRequest.prototype.send;
 
   XMLHttpRequest.prototype.open = function (method, url) {
+    const urlStr = String(url || "");
     this.__aeQf = {
       method: String(method || "GET").toUpperCase(),
-      url: String(url || "")
+      url: urlStr,
+      orgFromUrl: extractBaseAndOrg(urlStr)
     };
-    extractBaseAndOrg(this.__aeQf.url);
     return origOpen.apply(this, arguments);
   };
 
@@ -181,6 +185,9 @@
       const nextTok = String(value);
       if (state.sessionToken && state.sessionToken !== nextTok) {
         resetSessionScope();
+        if (this.__aeQf?.orgFromUrl) {
+          setOrgCode(this.__aeQf.orgFromUrl);
+        }
       }
       const isNewSession = state.sessionToken !== nextTok;
       state.sessionToken = nextTok;
