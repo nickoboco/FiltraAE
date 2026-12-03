@@ -2,53 +2,49 @@
 
 > Last Updated: 2026-12-03
 
-## Store Listing
+## Store Listing (Página Pública — Português BR)
 
-**Extension Name** [REQUIRED]
+**Nome da extensão (Extension Name)** [OBRIGATÓRIO — deve bater exatamente com `manifest.json`]
 Quick Filter for AutomationEdge Requests
 
-**Short Description** [REQUIRED]
-Filter AutomationEdge OnDemand requests instantly with one-click status, date, agent, workflow, and preset buttons.
+**Resumo (Short Description — máx. 132 caracteres)** [OBRIGATÓRIO]
+Filtre requests do AutomationEdge OnDemand em 1 clique por status, dia, agent, workflow, request ID e presets salvos.
 
-**Detailed Description** [REQUIRED]
-Quick Filter for AutomationEdge Requests adds a compact, instant filter bar at the top of the AutomationEdge OnDemand Requests page so you can find workflow executions in seconds instead of building multi-step filter queries every time.
+**Descrição detalhada (Detailed Description)** [OBRIGATÓRIO]
+O Quick Filter for AutomationEdge Requests adiciona uma barra compacta de filtros rápidos no topo da página de Requests do AutomationEdge OnDemand, permitindo encontrar execuções em segundos sem precisar montar consultas avançadas passo a passo toda vez.
 
-Note: This is an independent, unofficial productivity tool and is not affiliated with or endorsed by AutomationEdge.
+Observação: esta é uma ferramenta independente e não oficial de produtividade, sem vínculo ou endosso da AutomationEdge.
 
-KEY FEATURES
-• One-Click Status Buttons — Toggle single or multiple execution statuses (Complete, Failure, ExecutionStarted, InProgress, New, AwaitingInput, Cancelled, Terminated, and more) at a glance.
-• Quick Date Shortcuts — Filter by Today, Yesterday, Last 7 Days, Last 30 Days, or pick custom From / To dates.
-• Agent Chips & Favorites — Clickable agent buttons with star pinning so your most-used agents stay at the front.
-• Fast Workflow Search — Searchable workflow dropdown with favorite pinning for instant access.
-• Request ID & Attribute Lookup — Filter by one or multiple Request IDs (comma-separated), Submitted By, Source ID, Source, Root Request ID, or input/output attributes.
-• One-Click Saved Presets — Save your favorite filter combinations (such as "Today's Failures" or "In Execution") and apply them with a single click.
-• Collapsible & Persistent — Click the top bar to collapse or expand anytime; automatically remembers your last filter, presets, and favorites across visits while keeping the official AutomationEdge table, pagination, details, and CSV export working normally.
+PRINCIPAIS RECURSOS
+• Botões de Status em 1 Clique — Combine um ou mais status (Complete, Failure, ExecutionStarted, InProgress, New, AwaitingInput, Cancelled, Terminated e secundários em "+ Mais") sem precisar abrir filtros manuais.
+• Atalhos Rápidos de Data — Filtre por Hoje, Ontem, Últimos 7 dias, Últimos 30 dias ou informe o intervalo De / Até.
+• Chips de Agents com Favoritos e Ocultar legados — Botões clicáveis com estrela (★) para fixar os agents mais usados no topo e opção (−) para recolher agents legados em "+ Mais".
+• Busca de Workflow com Match Exato (=) ou Contém (~) — Dropdown pesquisável com pílulas de workflows favoritos e botão × rápido para remover favoritos.
+• Request ID e Atributos — Busque um ou vários Request IDs separados por vírgula, além de Submitted By, Source ID, Source, Root Request ID ou Input/Output Attributes.
+• Contador Total Automático — Exibe na barra superior a quantidade real de registros retornada pelo filtro, independente do page size da tabela.
+• Presets Salvos em 1 Clique — Salve combinações de filtros (como "Falhas de Hoje" ou "Em Execução"), ative ou desative clicando novamente no mesmo preset.
+• Isolamento por Portal (Tenant) — Presets, favoritos, agents ocultos e último filtro são salvos separadamente por empresa/orgCode ao trocar de conta.
+• Barra Recolhível e Sincronizada — Clique no cabeçalho da barra para recolher ou expandir a qualquer momento; funciona em harmonia com a tabela, paginação e exportação CSV oficiais do AutomationEdge.
 
-HOW TO USE
-1. Open https://ondemand.automationedge.com/#/requests/list while signed in.
-2. Click any Status, Date, or Agent button to filter immediately, or type a Workflow Name / Request ID and press Enter.
-3. Click "★ Salvar preset" to save any active filter combination for one-click reuse, or "Limpar tudo" to reset all filters.
+COMO USAR
+1. Acesse https://ondemand.automationedge.com/#/requests/list após fazer login.
+2. Clique nos chips de Status, Dia ou Agent para filtrar na hora, ou digite Workflow Name / Request ID e aperte Enter (ou 🔍).
+3. Clique em "★ Salvar preset" para guardar a combinação atual, ou em "Limpar tudo" para resetar todos os filtros.
 
-PRIVACY & SECURITY
-Your filter presets, favorites, and last filter selection are stored locally on your device. This extension never collects analytics, never tracks browsing history, and never sends your tokens, credentials, or request data to external servers.
+PRIVACIDADE E SEGURANÇA
+Seus presets, favoritos, catálogo local e último filtro ficam salvos apenas localmente no seu navegador (chrome.storage.local), separados por portal. A extensão nunca coleta telemetria, nunca lê tokens fora do portal e nunca envia dados para servidores externos.
 
-PERMISSIONS
-• Storage — Used solely to save your filter presets, pinned favorite workflows/agents, and last filter settings locally in your browser.
-• Site Access (https://ondemand.automationedge.com/*) — Needed only to display the quick filter bar on the AutomationEdge Requests page and trigger table filtering within your active session.
+SUPORTE
+Encontrou algum bug ou tem sugestão de melhoria? Abra uma issue no repositório público no GitHub ou envie e-mail para nickolas.selhorst@gmail.com.
 
-SUPPORT
-Found a bug or have a feature suggestion? Open an issue in our public GitHub repository or email nickolas.selhorst@gmail.com.
+**Categoria (Category)** [OBRIGATÓRIO]
+Productivity (Produtividade)
 
-Version 1.2.1 — Profiles, favorites, hidden agents, presets, and last filters are now isolated per AutomationEdge portal/company (tenant), so switching accounts on the same domain never mixes favorites or workflows across companies.
+**Finalidade única (Single Purpose — para aba Privacidade / revisão em inglês)** [OBRIGATÓRIO]
+Adds a quick filter toolbar to the AutomationEdge OnDemand Requests page for faster filtering by status, date, agent, workflow, request ID, and saved presets.
 
-**Category** [REQUIRED]
-Productivity
-
-**Single Purpose** [REQUIRED]
-Adds a quick filter toolbar to the AutomationEdge OnDemand Requests page for faster filtering by status, date, agent, workflow, and request ID.
-
-**Primary Language** [REQUIRED]
-English
+**Idioma principal (Primary Language)** [OBRIGATÓRIO]
+Portuguese (Brazil) / Português (Brasil)
 
 ## Graphics & Assets
 
