@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Quick Filter for AutomationEdge Requests</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      width: 290px;
+      margin: 0;
+      padding: 12px;
+      font-size: 13px;
+      color: CanvasText;
+      background: Canvas;
+    }
+    h1 {
+      font-size: 14px;
+      margin: 0 0 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    p {
+      margin: 0 0 10px 0;
+      opacity: 0.78;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .stats {
+      background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+      border: 1px solid color-mix(in srgb, Canvas 82%, CanvasText 18%);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, Canvas 78%, CanvasText 22%);
+      background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+      color: CanvasText;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button.primary {
+      background: #0d6efd;
+      border-color: #0d6efd;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <h1>Quick Filter for AE Requests</h1>
+  <p>A barra de filtros rápidos aparece automaticamente no topo da página de Requests do AutomationEdge.</p>
+  <div class="stats" id="stats">Carregando...</div>
+  <div class="actions">
+    <button class="primary" id="open-ae" type="button">Abrir Requests</button>
+    <button id="reset-last" type="button">Limpar salvo</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

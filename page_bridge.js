@@ -1,0 +1,388 @@
+(() => {
+  if (window.__AE_QF_BRIDGE_INSTALLED__) return;
+  window.__AE_QF_BRIDGE_INSTALLED__ = true;
+
+  const state = {
+    active: false,
+    searchFilters: null,
+    forceNullUntil: 0,
+    sessionToken: null,
+    baseUrl: "/aeengine/rest",
+    orgCode: null,
+    programmaticTrigger: false,
+    catalogFetchedAt: 0
+  };
+
+  function emit(name, detail) {
+    window.dispatchEvent(new CustomEvent(name, { detail }));
+  }
+
+  function extractBaseAndOrg(url) {
+    if (!url || typeof url !== "string") return;
+    const restIdx = url.indexOf("/aeengine/rest");
+    if (restIdx !== -1) {
+      state.baseUrl = url.slice(0, restIdx + "/aeengine/rest".length);
+    }
+    const tenantMatch = url.match(/\/tenants\/([^/?#]+)\//);
+    if (tenantMatch && tenantMatch[1] && tenantMatch[1] !== "all") {
+      state.orgCode = tenantMatch[1];
+    }
+    const agentMatch = url.match(/\/aeengine\/rest\/([^/?#]+)\/(?:monitoring\/)?agents/);
+    if (agentMatch && agentMatch[1] && agentMatch[1] !== "tenants") {
+      state.orgCode = agentMatch[1];
+    }
+  }
+
+  function isTargetSearchEndpoint(url) {
+    if (!url || typeof url !== "string") return false;
+    const path = url.split("?")[0];
+    return (
+      path.endsWith("/workflowinstances") ||
+      path.endsWith("/workflowinstances/totalrecords") ||
+      path.endsWith("/workflowinstances/download")
+    );
+  }
+
+  function clearNativeLocalStorage() {
+    try {
+      const keys = Object.keys(localStorage).filter((k) =>
+        k.startsWith("requestSearchFilters-")
+      );
+      for (const k of keys) {
+        localStorage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function findNativeAdvClearButton() {
+    if (typeof document.querySelectorAll !== "function") return null;
+    const buttons = document.querySelectorAll(
+      'adv-search button[data-testid="-adv-search-clear"], adv-search button[data-testid="-adv-search-clear-panel"], adv-search button'
+    );
+    for (const btn of buttons) {
+      if (
+        btn.getAttribute?.("data-testid")?.includes("adv-search-clear") ||
+        btn.querySelector?.("i.fa-times, .fa-times")
+      ) {
+        return btn;
+      }
+    }
+    return null;
+  }
+
+  function clearNativeUiIfNeeded() {
+    state.programmaticTrigger = true;
+    try {
+      const advClear = findNativeAdvClearButton();
+      if (advClear) {
+        advClear.click();
+        return true;
+      }
+      if (typeof document.querySelectorAll === "function") {
+        const pills = document.querySelectorAll(".status-item.bg-success-subtle");
+        if (pills.length) {
+          pills[0].dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+          pills[0].click();
+          return true;
+        }
+      }
+      return false;
+    } finally {
+      setTimeout(() => {
+        state.programmaticTrigger = false;
+      }, 60);
+    }
+  }
+
+  function collectCatalogFromInstances(jsonText) {
+    try {
+      const parsed = JSON.parse(jsonText);
+      const rows = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.data)
+        ? parsed.data
+        : [];
+      if (!rows.length) return;
+      const workflows = new Set();
+      const agents = new Set();
+      for (const row of rows) {
+        const wfName = row?.workflowConfiguration?.name || row?.workflowName;
+        if (wfName && typeof wfName === "string") workflows.add(wfName.trim());
+        const agName = row?.agentName || row?.agent?.agentName;
+        if (agName && typeof agName === "string") agents.add(agName.trim());
+      }
+      if (workflows.size || agents.size) {
+        emit("ae-qf-catalog-items", {
+          workflows: [...workflows],
+          agents: [...agents]
+        });
+      }
+    } catch {
+      // Non-JSON or unexpected shape
+    }
+  }
+
+  // Intercept XMLHttpRequest so we capture session token and override search payload natively
+  const origOpen = XMLHttpRequest.prototype.open;
+  const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+  const origSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url) {
+    this.__aeQf = {
+      method: String(method || "GET").toUpperCase(),
+      url: String(url || "")
+    };
+    extractBaseAndOrg(this.__aeQf.url);
+    return origOpen.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+    if (
+      typeof name === "string" &&
+      name.toLowerCase() === "x-session-token" &&
+      value
+    ) {
+      const firstCapture = !state.sessionToken;
+      state.sessionToken = String(value);
+      if (firstCapture) {
+        emit("ae-qf-session-ready", { hasToken: true });
+      }
+    }
+    return origSetHeader.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.send = function (body) {
+    const info = this.__aeQf;
+    let outgoingBody = body;
+
+    if (info && info.method === "POST" && isTargetSearchEndpoint(info.url)) {
+      if (state.active) {
+        outgoingBody = JSON.stringify({ searchFilters: state.searchFilters });
+        setTimeout(() => clearNativeLocalStorage(), 0);
+      } else if (Date.now() < state.forceNullUntil) {
+        outgoingBody = JSON.stringify({ searchFilters: null });
+        setTimeout(() => clearNativeLocalStorage(), 0);
+      }
+    }
+
+    if (
+      info &&
+      info.url &&
+      info.url.split("?")[0].endsWith("/workflowinstances")
+    ) {
+      this.addEventListener("load", () => {
+        if (this.status >= 200 && this.status < 300 && this.responseText) {
+          collectCatalogFromInstances(this.responseText);
+        } else if (this.status >= 400 && state.active) {
+          console.warn("[AE Quick Filter] API error", this.status, {
+            url: info.url,
+            sent: outgoingBody,
+            response: this.responseText
+          });
+          emit("ae-qf-api-error", {
+            status: this.status,
+            sent: outgoingBody,
+            response: String(this.responseText || "").slice(0, 400)
+          });
+        }
+      });
+    }
+
+    return origSend.call(this, outgoingBody);
+  };
+
+  function triggerNativeTableRefresh() {
+    state.programmaticTrigger = true;
+    try {
+      const firstPageBtn = document.querySelector(
+        'ae-pagination button[name="first-page"]:not([disabled])'
+      );
+      if (firstPageBtn) {
+        firstPageBtn.click();
+        return true;
+      }
+
+      const sizeSelect = document.querySelector(
+        "ae-pagination select#pageSize2, ae-pagination select#pageSize"
+      );
+      if (sizeSelect) {
+        sizeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      }
+
+      const refreshBtn = document.querySelector(
+        'ae-pagination button[name="refresh-btn"]'
+      );
+      if (refreshBtn) {
+        refreshBtn.click();
+        return true;
+      }
+      return false;
+    } finally {
+      setTimeout(() => {
+        state.programmaticTrigger = false;
+      }, 50);
+    }
+  }
+
+  async function fetchJsonWithToken(url) {
+    if (!state.sessionToken) return null;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "X-session-token": state.sessionToken
+      },
+      credentials: "same-origin"
+    });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  function extractNames(payload, candidateKeys) {
+    const out = new Set();
+    const arr = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.workflows)
+      ? payload.workflows
+      : Array.isArray(payload?.agents)
+      ? payload.agents
+      : [];
+    for (const item of arr) {
+      if (typeof item === "string" && item.trim()) {
+        out.add(item.trim());
+      } else if (item && typeof item === "object") {
+        for (const k of candidateKeys) {
+          const val = item[k];
+          if (typeof val === "string" && val.trim()) {
+            out.add(val.trim());
+            break;
+          }
+        }
+      }
+    }
+    return [...out];
+  }
+
+  async function fetchCatalogInto(url, candidateKeys, targetSet) {
+    try {
+      const data = await fetchJsonWithToken(url);
+      for (const name of extractNames(data, candidateKeys)) {
+        targetSet.add(name);
+      }
+    } catch {
+      // Ignore individual catalog endpoint failures
+    }
+  }
+
+  async function fetchCatalogs() {
+    if (!state.sessionToken) return;
+    const now = Date.now();
+    if (now - state.catalogFetchedAt < 15000) return;
+    state.catalogFetchedAt = now;
+
+    const workflows = new Set();
+    const agents = new Set();
+
+    const tasks = [
+      fetchCatalogInto(
+        `${state.baseUrl}/agentList`,
+        ["agentName", "name", "displayName"],
+        agents
+      ),
+      fetchCatalogInto(
+        `${state.baseUrl}/workflows/runtime`,
+        ["workflowName", "name", "displayName"],
+        workflows
+      )
+    ];
+
+    if (state.orgCode) {
+      const org = encodeURIComponent(state.orgCode);
+      tasks.push(
+        fetchCatalogInto(
+          `${state.baseUrl}/tenants/${org}/workflows?active=true&excludeAssisted=false`,
+          ["workflowName", "name", "displayName"],
+          workflows
+        )
+      );
+      tasks.push(
+        fetchCatalogInto(
+          `${state.baseUrl}/${org}/agents`,
+          ["agentName", "name", "displayName"],
+          agents
+        )
+      );
+    }
+
+    await Promise.allSettled(tasks);
+    if (workflows.size || agents.size) {
+      emit("ae-qf-catalog-items", {
+        workflows: [...workflows],
+        agents: [...agents]
+      });
+    }
+  }
+
+  window.addEventListener("ae-qf-apply", (e) => {
+    const detail = e.detail || {};
+    state.active = Boolean(detail.active);
+    state.searchFilters = detail.searchFilters ?? null;
+    clearNativeLocalStorage();
+
+    if (!state.active) {
+      state.forceNullUntil = Date.now() + 1500;
+      if (!detail.skipRefresh) {
+        const clearedNative = clearNativeUiIfNeeded();
+        const triggered = clearedNative ? true : triggerNativeTableRefresh();
+        emit("ae-qf-apply-ack", { triggered, active: false });
+      }
+      return;
+    }
+
+    state.forceNullUntil = 0;
+    if (!detail.skipRefresh) {
+      // If a native adv-search filter was stuck in the DOM, clear it first so it fires a clean doSearch intercepted by state.active
+      const clearedNative = clearNativeUiIfNeeded();
+      const triggered = clearedNative ? true : triggerNativeTableRefresh();
+      emit("ae-qf-apply-ack", { triggered, active: state.active });
+    }
+  });
+
+  window.addEventListener("ae-qf-fetch-catalogs", () => {
+    fetchCatalogs();
+  });
+
+  // Yield when the user explicitly interacts with AutomationEdge's native filter controls
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (state.programmaticTrigger) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("#ae-qf-bar")) return;
+
+      const isNativeQuick = Boolean(target.closest(".status-item"));
+      const isNativeAdvAction = Boolean(
+        target.closest(
+          'adv-search button[data-testid="-adv-search-clear"], adv-search button[data-testid="-adv-search-clear-panel"], adv-search button[data-testid="-adv-search-apply"], #offcanvasRight .adv-query-result button'
+        )
+      );
+
+      if (isNativeQuick || isNativeAdvAction) {
+        if (state.active) {
+          state.active = false;
+          state.searchFilters = null;
+          emit("ae-qf-native-yield", {
+            reason: isNativeQuick ? "quick-pill" : "adv-search"
+          });
+        }
+      }
+    },
+    true
+  );
+})();
