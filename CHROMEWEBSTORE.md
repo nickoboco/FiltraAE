@@ -39,7 +39,7 @@ PERMISSIONS
 SUPPORT
 Found a bug or have a feature suggestion? Open an issue in our public GitHub repository or email nickolas.selhorst@gmail.com.
 
-Version 1.0.0 — Initial public release with instant Status, Date, Agent, Workflow, Request ID/Attribute filters, favorites, collapsible bar, and one-click presets.
+Version 1.1.0 — Click an active preset again to turn it off, hide legacy agents under "+ Mais", and remove favorite workflows directly with the inline × button.
 
 **Category** [REQUIRED]
 Productivity
@@ -107,4 +107,5 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-12-03 | Initial release with instant quick filters, agent chips, workflow autocomplete, favorites, presets, and collapsible bar | Draft |
+| 1.1.0 | 2026-12-03 | Toggle off active presets on second click, hide/restore legacy agents under + Mais, and add quick × remove button on favorite workflow pills | Draft |
+| 1.0.0 | 2026-12-03 | Initial release with instant quick filters, agent chips, workflow autocomplete, favorites, presets, and collapsible bar | Published on GitHub |

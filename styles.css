@@ -380,17 +380,15 @@
 }
 
 .ae-qf-fav-pill {
-  font-size: 11px;
-  padding: 1px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border-radius: 999px;
   border: 1px solid var(--ae-qf-border);
   background: var(--ae-qf-surface);
   color: var(--ae-qf-text);
-  cursor: pointer;
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 210px;
+  padding: 1px 5px 1px 7px;
 }
 
 .ae-qf-fav-pill:hover {
@@ -401,6 +399,37 @@
   background: var(--ae-qf-accent);
   border-color: var(--ae-qf-accent);
   color: #fff;
+}
+
+.ae-qf-fav-pill-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+
+.ae-qf-fav-pill-rm {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ae-qf-fav-pill-rm:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.14);
 }
 
 .ae-qf-extra-group {
@@ -446,6 +475,25 @@
 
 .ae-qf-chip.is-selected .ae-qf-chip-star.is-fav {
   color: #ffe066;
+}
+
+.ae-qf-chip.is-hidden-agent {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.ae-qf-chip-hide {
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.55;
+  padding: 0 3px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ae-qf-chip-hide:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.12);
 }
 
 .ae-qf-error-banner {

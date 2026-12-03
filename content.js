@@ -349,6 +349,7 @@
     presets: [...DEFAULT_PRESETS],
     favoriteWorkflows: [],
     favoriteAgents: [],
+    hiddenAgents: [],
     knownWorkflows: [],
     knownAgents: [],
     appliedFilter: createEmptyFilter(),
@@ -375,6 +376,8 @@
           store.favoriteWorkflows = saved.favoriteWorkflows;
         if (Array.isArray(saved.favoriteAgents))
           store.favoriteAgents = saved.favoriteAgents;
+        if (Array.isArray(saved.hiddenAgents))
+          store.hiddenAgents = saved.hiddenAgents;
         if (Array.isArray(saved.knownWorkflows))
           store.knownWorkflows = saved.knownWorkflows;
         if (Array.isArray(saved.knownAgents))
@@ -402,6 +405,7 @@
           presets: store.presets,
           favoriteWorkflows: store.favoriteWorkflows,
           favoriteAgents: store.favoriteAgents,
+          hiddenAgents: store.hiddenAgents,
           knownWorkflows: store.knownWorkflows.slice(0, 250),
           knownAgents: store.knownAgents.slice(0, 150),
           lastFilter: store.appliedFilter,
@@ -512,8 +516,27 @@
     const idx = list.indexOf(v);
     if (idx === -1) {
       store[key] = [...list, v].sort((a, b) => a.localeCompare(b));
+      if (kind === "agent") {
+        store.hiddenAgents = store.hiddenAgents.filter((x) => x !== v);
+      }
     } else {
       store[key] = list.filter((x) => x !== v);
+    }
+    saveStorage();
+    renderBar();
+  }
+
+  function toggleHideAgent(agentName) {
+    const v = (agentName || "").trim();
+    if (!v) return;
+    const isHidden = store.hiddenAgents.includes(v);
+    if (isHidden) {
+      store.hiddenAgents = store.hiddenAgents.filter((x) => x !== v);
+    } else {
+      store.hiddenAgents = [...store.hiddenAgents, v].sort((a, b) =>
+        a.localeCompare(b)
+      );
+      store.favoriteAgents = store.favoriteAgents.filter((x) => x !== v);
     }
     saveStorage();
     renderBar();
@@ -689,19 +712,30 @@
 
     if (favorites.length) {
       const favRow = el("div", "ae-qf-fav-row");
-      for (const fav of favorites.slice(0, 6)) {
-        const pill = el(
-          "button",
-          `ae-qf-fav-pill${value.trim() === fav ? " is-selected" : ""}`,
-          `★ ${fav}`
+      for (const fav of favorites.slice(0, 12)) {
+        const pillWrap = el(
+          "div",
+          `ae-qf-fav-pill${value.trim() === fav ? " is-selected" : ""}`
         );
-        pill.type = "button";
-        pill.title = fav;
-        pill.addEventListener("click", () => {
+        const pillBtn = el("button", "ae-qf-fav-pill-btn", `★ ${fav}`);
+        pillBtn.type = "button";
+        pillBtn.title = fav;
+        pillBtn.addEventListener("click", () => {
           const next = value.trim() === fav ? "" : fav;
           onSelect(next);
         });
-        favRow.appendChild(pill);
+
+        const rmBtn = el("button", "ae-qf-fav-pill-rm", "×");
+        rmBtn.type = "button";
+        rmBtn.title = `Remover "${fav}" dos favoritos`;
+        rmBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          onToggleFav(fav);
+        });
+
+        pillWrap.appendChild(pillBtn);
+        pillWrap.appendChild(rmBtn);
+        favRow.appendChild(pillWrap);
       }
       field.appendChild(favRow);
     }
@@ -783,7 +817,10 @@
         `ae-qf-chip ae-qf-chip-preset${isSelected ? " is-selected" : ""}`
       );
       chip.type = "button";
-      chip.title = summarizeFilter(cloneFilter(preset.filter));
+      const summary = summarizeFilter(cloneFilter(preset.filter));
+      chip.title = isSelected
+        ? `Ativo (${summary}) — clique novamente para desativar`
+        : summary;
       chip.appendChild(el("span", null, preset.name));
 
       const rm = el("span", "ae-qf-chip-remove", "×");
@@ -798,7 +835,11 @@
       chip.appendChild(rm);
 
       chip.addEventListener("click", () => {
-        applyFilterToPage(cloneFilter(preset.filter), preset.id, false);
+        if (isSelected) {
+          clearAllFilters();
+        } else {
+          applyFilterToPage(cloneFilter(preset.filter), preset.id, false);
+        }
       });
       presetsStrip.appendChild(chip);
     }
@@ -1056,6 +1097,9 @@
       ...store.draftFilter.agents,
       ...store.knownAgents
     ])].sort((a, b) => {
+      const ah = store.hiddenAgents.includes(a) ? 1 : 0;
+      const bh = store.hiddenAgents.includes(b) ? 1 : 0;
+      if (ah !== bh) return ah - bh;
       const af = store.favoriteAgents.includes(a) ? 0 : 1;
       const bf = store.favoriteAgents.includes(b) ? 0 : 1;
       if (af !== bf) return af - bf;
@@ -1074,23 +1118,29 @@
       agentChips.appendChild(reloadAgBtn);
     } else {
       const AGENT_LIMIT = 10;
+      const nonHiddenAgents = allAgents.filter(
+        (ag) => !store.hiddenAgents.includes(ag)
+      );
       const visibleAgents = store.showMoreAgents
         ? allAgents
-        : allAgents.filter(
-            (ag, idx) => idx < AGENT_LIMIT || store.draftFilter.agents.includes(ag)
-          );
+        : allAgents.filter((ag) => {
+            if (store.draftFilter.agents.includes(ag)) return true;
+            if (store.hiddenAgents.includes(ag)) return false;
+            return nonHiddenAgents.indexOf(ag) < AGENT_LIMIT;
+          });
 
       for (const ag of visibleAgents) {
         const selected = store.draftFilter.agents.includes(ag);
         const isFavAg = store.favoriteAgents.includes(ag);
+        const isHiddenAg = store.hiddenAgents.includes(ag);
         const chip = el(
           "button",
           `ae-qf-chip${selected ? " is-selected" : ""}${
             isFavAg ? " is-fav-chip" : ""
-          }`
+          }${isHiddenAg ? " is-hidden-agent" : ""}`
         );
         chip.type = "button";
-        chip.title = ag;
+        chip.title = isHiddenAg ? `${ag} (oculto — clique em ↩ para reexibir)` : ag;
         chip.appendChild(el("span", null, ag));
 
         const star = el(
@@ -1106,6 +1156,20 @@
           toggleFavorite("agent", ag);
         });
         chip.appendChild(star);
+
+        const hideBtn = el(
+          "span",
+          "ae-qf-chip-hide",
+          isHiddenAg ? "↩" : "−"
+        );
+        hideBtn.title = isHiddenAg
+          ? "Reexibir agent nos botões principais"
+          : "Ocultar agent (mover para + Mais)";
+        hideBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleHideAgent(ag);
+        });
+        chip.appendChild(hideBtn);
 
         chip.addEventListener("click", () => {
           const list = store.draftFilter.agents;
