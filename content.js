@@ -71,6 +71,7 @@
       dateFrom: "",
       dateTo: "",
       workflow: "",
+      workflowExact: false,
       agents: [],
       extraField: "id",
       extraValue: ""
@@ -92,6 +93,7 @@
       dateFrom: typeof f.dateFrom === "string" ? f.dateFrom : "",
       dateTo: typeof f.dateTo === "string" ? f.dateTo : "",
       workflow: typeof f.workflow === "string" ? f.workflow : "",
+      workflowExact: Boolean(f.workflowExact),
       agents,
       extraField: typeof f.extraField === "string" ? f.extraField : "id",
       extraValue: typeof f.extraValue === "string" ? f.extraValue : ""
@@ -217,7 +219,7 @@
     if (wf) {
       conditions.push({
         column: { columnName: "workflowConfiguration.name", dataType: "string" },
-        operator: "like",
+        operator: filter.workflowExact ? "eq" : "like",
         values: [wf],
         hasError: false
       });
@@ -553,6 +555,8 @@
     label,
     placeholder,
     value,
+    exactMatch,
+    onToggleExact,
     items,
     favorites,
     onChange,
@@ -564,6 +568,20 @@
     const field = el("div", "ae-qf-field");
     const top = el("div", "ae-qf-field-top");
     top.appendChild(el("span", "ae-qf-field-label", label));
+    if (typeof onToggleExact === "function") {
+      const modeBtn = el(
+        "button",
+        `ae-qf-mode-badge${exactMatch ? " is-exact" : ""}`,
+        exactMatch ? "Exato (=)" : "Contém (~)"
+      );
+      modeBtn.type = "button";
+      modeBtn.title = exactMatch
+        ? "Busca apenas pelo nome exato. Clique para mudar para Contém (~)"
+        : "Busca qualquer workflow que contenha o texto. Clique para mudar para Exato (=)";
+      modeBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      modeBtn.addEventListener("click", () => onToggleExact());
+      top.appendChild(modeBtn);
+    }
     field.appendChild(top);
 
     const combo = el("div", "ae-qf-combo");
@@ -1209,17 +1227,29 @@
 
     grid.appendChild(
       buildComboBox({
-        label: "Workflow Name (Enter ou 🔍 para buscar)",
+        label: "Workflow Name (Enter ou 🔍)",
         placeholder: "Digite o workflow e aperte Enter...",
         value: store.draftFilter.workflow,
+        exactMatch: store.draftFilter.workflowExact,
+        onToggleExact: () => {
+          store.draftFilter.workflowExact = !store.draftFilter.workflowExact;
+          store.activePresetId = null;
+          if (store.draftFilter.workflow.trim()) {
+            applyFilterToPage(store.draftFilter, null, false);
+          } else {
+            renderBar();
+          }
+        },
         items: store.knownWorkflows,
         favorites: store.favoriteWorkflows,
         onChange: (val) => {
           store.draftFilter.workflow = val;
+          store.draftFilter.workflowExact = false;
           store.activePresetId = null;
         },
         onSelect: (val) => {
           store.draftFilter.workflow = val;
+          store.draftFilter.workflowExact = Boolean(val && val.trim());
           store.activePresetId = null;
           applyFilterToPage(store.draftFilter, null, false);
         },

@@ -280,6 +280,29 @@
   color: var(--ae-qf-muted);
 }
 
+.ae-qf-mode-badge {
+  border: 1px solid var(--ae-qf-border);
+  background: var(--ae-qf-surface);
+  color: var(--ae-qf-muted);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 0 7px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.ae-qf-mode-badge:hover {
+  border-color: var(--ae-qf-accent);
+  color: var(--ae-qf-text);
+}
+
+.ae-qf-mode-badge.is-exact {
+  background: var(--ae-qf-accent-soft);
+  border-color: rgba(13, 110, 253, 0.45);
+  color: var(--ae-qf-accent);
+}
+
 .ae-qf-combo {
   display: flex;
   align-items: center;
