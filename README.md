@@ -1,6 +1,7 @@
 # FiltraAE
 
-<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/71cf7d06-5fd4-4f68-a8fc-47ef3b29225f" />
+<img width="1280" height="800" alt="ondemand automationedge com_ (1)" src="https://github.com/user-attachments/assets/5db8da36-248b-4702-96c4-4519a2ce18e5" />
+
 
 > Extensão não oficial para Google Chrome e Microsoft Edge (Manifest V3) que adiciona uma barra de filtros rápidos instantânea no topo da página de **Requests** do AutomationEdge OnDemand (`https://ondemand.automationedge.com/#/requests/list`).
 
