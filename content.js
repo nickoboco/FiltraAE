@@ -646,6 +646,7 @@
     value,
     appliedValue,
     exactMatch,
+    appliedExact,
     onToggleExact,
     items,
     favorites,
@@ -814,6 +815,7 @@
     input.addEventListener("blur", () => {
       setTimeout(() => {
         dropdown.classList.remove("is-open");
+        if (!input.isConnected) return;
         if (onCommitIfChanged) onCommitIfChanged();
       }, 160);
     });
@@ -823,7 +825,8 @@
       for (const fav of favorites.slice(0, 12)) {
         const isPillSelected =
           (appliedValue !== undefined ? appliedValue : value).trim() === fav &&
-          value.trim() === fav;
+          value.trim() === fav &&
+          (appliedExact === undefined || Boolean(appliedExact));
         const pillWrap = el(
           "div",
           `ae-qf-fav-pill${isPillSelected ? " is-selected" : ""}`
@@ -1331,6 +1334,7 @@
         value: store.draftFilter.workflow,
         appliedValue: store.appliedFilter.workflow,
         exactMatch: store.draftFilter.workflowExact,
+        appliedExact: store.appliedFilter.workflowExact,
         onToggleExact: () => {
           store.draftFilter.workflowExact = !store.draftFilter.workflowExact;
           store.activePresetId = null;
