@@ -2,7 +2,9 @@
   if (window.__AE_QF_CONTENT_LOADED__) return;
   window.__AE_QF_CONTENT_LOADED__ = true;
 
-  const STORAGE_KEY = "aeRequestsQuickFilterState_v1";
+  const GLOBAL_PREFS_KEY = "aeRequestsQuickFilterGlobal_v2";
+  const PROFILE_PREFIX = "aeQfProfile_v2_";
+  const LEGACY_STORAGE_KEY = "aeRequestsQuickFilterState_v1";
 
   const PRIMARY_STATUSES = [
     { key: "Complete", label: "Complete", color: "#198754" },
@@ -345,6 +347,9 @@
 
   const store = {
     loaded: false,
+    profileLoaded: false,
+    scopeKey: null,
+    orgCode: null,
     collapsed: false,
     showMoreStatuses: false,
     showMoreAgents: false,
@@ -363,16 +368,61 @@
     lastApiError: null
   };
 
-  async function loadStorage() {
+  function resetProfileStore() {
+    store.profileLoaded = false;
+    store.showMoreAgents = false;
+    store.presets = [...DEFAULT_PRESETS];
+    store.favoriteWorkflows = [];
+    store.favoriteAgents = [];
+    store.hiddenAgents = [];
+    store.knownWorkflows = [];
+    store.knownAgents = [];
+    store.appliedFilter = createEmptyFilter();
+    store.draftFilter = createEmptyFilter();
+    store.activePresetId = null;
+    store.isApplyingOnPage = false;
+    store.autoAppliedThisMount = false;
+    store.savingPresetOpen = false;
+    store.lastApiError = null;
+  }
+
+  async function loadGlobalPrefs() {
     if (!chrome?.storage?.local) {
       store.loaded = true;
       return;
     }
     try {
-      const res = await chrome.storage.local.get([STORAGE_KEY]);
-      const saved = res?.[STORAGE_KEY];
+      const res = await chrome.storage.local.get([GLOBAL_PREFS_KEY]);
+      const g = res?.[GLOBAL_PREFS_KEY];
+      if (g && typeof g === "object") {
+        store.collapsed = Boolean(g.collapsed);
+      }
+    } catch {
+      // Ignore storage errors
+    } finally {
+      store.loaded = true;
+    }
+  }
+
+  async function loadProfileForScope(scopeKey, orgCode) {
+    cancelAutoApply();
+    resetProfileStore();
+    store.scopeKey = scopeKey;
+    store.orgCode = orgCode || null;
+
+    if (!scopeKey || !chrome?.storage?.local) {
+      store.profileLoaded = Boolean(scopeKey);
+      renderBar();
+      return;
+    }
+
+    try {
+      const key = PROFILE_PREFIX + scopeKey;
+      const res = await chrome.storage.local.get([key]);
+      if (store.scopeKey !== scopeKey) return;
+
+      const saved = res?.[key];
       if (saved && typeof saved === "object") {
-        store.collapsed = Boolean(saved.collapsed);
         if (Array.isArray(saved.presets)) store.presets = saved.presets;
         if (Array.isArray(saved.favoriteWorkflows))
           store.favoriteWorkflows = saved.favoriteWorkflows;
@@ -380,10 +430,18 @@
           store.favoriteAgents = saved.favoriteAgents;
         if (Array.isArray(saved.hiddenAgents))
           store.hiddenAgents = saved.hiddenAgents;
-        if (Array.isArray(saved.knownWorkflows))
-          store.knownWorkflows = saved.knownWorkflows;
-        if (Array.isArray(saved.knownAgents))
-          store.knownAgents = saved.knownAgents;
+        if (Array.isArray(saved.knownWorkflows)) {
+          store.knownWorkflows = mergeUnique(
+            store.knownWorkflows,
+            saved.knownWorkflows
+          ).list;
+        }
+        if (Array.isArray(saved.knownAgents)) {
+          store.knownAgents = mergeUnique(
+            store.knownAgents,
+            saved.knownAgents
+          ).list;
+        }
         if (saved.lastFilter) {
           store.appliedFilter = cloneFilter(saved.lastFilter);
           store.draftFilter = cloneFilter(saved.lastFilter);
@@ -391,19 +449,48 @@
         }
         if (saved.activePresetId) store.activePresetId = saved.activePresetId;
       }
+      store.profileLoaded = true;
     } catch {
-      // Ignore storage errors (e.g., extension context invalidated on reload)
-    } finally {
-      store.loaded = true;
+      // Ignore storage errors
+    }
+
+    renderBar();
+    window.dispatchEvent(new CustomEvent("ae-qf-fetch-catalogs"));
+
+    if (
+      isRequestsPage() &&
+      store.scopeKey === scopeKey &&
+      !store.autoAppliedThisMount &&
+      hasAnyFilterValue(store.appliedFilter)
+    ) {
+      store.autoAppliedThisMount = true;
+      setTimeout(() => {
+        if (
+          isRequestsPage() &&
+          store.scopeKey === scopeKey &&
+          hasAnyFilterValue(store.appliedFilter)
+        ) {
+          applyFilterToPage(
+            store.appliedFilter,
+            store.activePresetId,
+            false
+          );
+        }
+      }, 250);
     }
   }
 
   async function saveStorage() {
     if (!chrome?.storage?.local) return;
     try {
-      await chrome.storage.local.set({
-        [STORAGE_KEY]: {
-          collapsed: store.collapsed,
+      const payload = {
+        [GLOBAL_PREFS_KEY]: {
+          collapsed: store.collapsed
+        }
+      };
+      if (store.scopeKey && store.profileLoaded) {
+        payload[PROFILE_PREFIX + store.scopeKey] = {
+          orgCode: store.orgCode,
           presets: store.presets,
           favoriteWorkflows: store.favoriteWorkflows,
           favoriteAgents: store.favoriteAgents,
@@ -412,8 +499,10 @@
           knownAgents: store.knownAgents.slice(0, 150),
           lastFilter: store.appliedFilter,
           activePresetId: store.activePresetId
-        }
-      });
+        };
+      }
+      await chrome.storage.local.set(payload);
+      await chrome.storage.local.remove?.([LEGACY_STORAGE_KEY]);
     } catch {
       // Ignore storage errors
     }
@@ -821,6 +910,11 @@
       : "Sem filtro rápido ativo";
     brand.appendChild(dot);
     brand.appendChild(el("span", null, "Quick Filter"));
+    if (store.orgCode) {
+      const orgBadge = el("span", "ae-qf-org-badge", store.orgCode);
+      orgBadge.title = `Perfil isolado para o portal ${store.orgCode}`;
+      brand.appendChild(orgBadge);
+    }
     headerLeft.appendChild(brand);
 
     // Presets strip
@@ -1409,29 +1503,32 @@
       bar.id = "ae-qf-bar";
       anchor.parentNode.insertBefore(bar, anchor);
       renderBar();
-      window.dispatchEvent(new CustomEvent("ae-qf-fetch-catalogs"));
-
-      if (
-        !store.autoAppliedThisMount &&
-        hasAnyFilterValue(store.appliedFilter)
-      ) {
-        store.autoAppliedThisMount = true;
-        setTimeout(() => {
-          if (isRequestsPage() && hasAnyFilterValue(store.appliedFilter)) {
-            applyFilterToPage(
-              store.appliedFilter,
-              store.activePresetId,
-              false
-            );
-          }
-        }, 350);
-      }
+      window.dispatchEvent(new CustomEvent("ae-qf-request-scope"));
     }
   }
 
-  // Listen to catalog data & native yield events from page_bridge.js
+  // Listen to portal scope, catalog data & native yield events from page_bridge.js
+  window.addEventListener("ae-qf-scope-changed", (e) => {
+    const detail = e.detail || {};
+    const nextScope = detail.scopeKey || null;
+    const nextOrg = detail.orgCode || null;
+    if (!nextScope) {
+      cancelAutoApply();
+      store.scopeKey = null;
+      store.orgCode = null;
+      resetProfileStore();
+      if (document.getElementById("ae-qf-bar")) renderBar();
+      return;
+    }
+    if (nextScope !== store.scopeKey || !store.profileLoaded) {
+      loadProfileForScope(nextScope, nextOrg);
+    }
+  });
+
   window.addEventListener("ae-qf-catalog-items", (e) => {
     const detail = e.detail || {};
+    if (!store.scopeKey) return;
+    if (detail.scopeKey && detail.scopeKey !== store.scopeKey) return;
     const wfMerged = mergeUnique(store.knownWorkflows, detail.workflows);
     const agMerged = mergeUnique(store.knownAgents, detail.agents);
     if (wfMerged.changed || agMerged.changed) {
@@ -1494,7 +1591,7 @@
   }
 
   async function init() {
-    await loadStorage();
+    await loadGlobalPrefs();
     syncMount();
     window.addEventListener("hashchange", scheduleSync);
     window.addEventListener("popstate", scheduleSync);

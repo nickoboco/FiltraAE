@@ -9,12 +9,38 @@
     sessionToken: null,
     baseUrl: "/aeengine/rest",
     orgCode: null,
+    scopeKey: null,
     programmaticTrigger: false,
     catalogFetchedAt: 0
   };
 
   function emit(name, detail) {
     window.dispatchEvent(new CustomEvent(name, { detail }));
+  }
+
+  function setOrgCode(rawOrg) {
+    const org = String(rawOrg || "").trim().toUpperCase();
+    if (!org || org === "ALL") return;
+    const nextScope = `org:${org}`;
+    if (state.orgCode !== org || state.scopeKey !== nextScope) {
+      state.orgCode = org;
+      state.scopeKey = nextScope;
+      state.catalogFetchedAt = 0;
+      emit("ae-qf-scope-changed", {
+        scopeKey: state.scopeKey,
+        orgCode: state.orgCode
+      });
+    }
+  }
+
+  function resetSessionScope() {
+    state.active = false;
+    state.searchFilters = null;
+    state.forceNullUntil = 0;
+    state.orgCode = null;
+    state.scopeKey = null;
+    state.catalogFetchedAt = 0;
+    emit("ae-qf-scope-changed", { scopeKey: null, orgCode: null });
   }
 
   function extractBaseAndOrg(url) {
@@ -24,12 +50,12 @@
       state.baseUrl = url.slice(0, restIdx + "/aeengine/rest".length);
     }
     const tenantMatch = url.match(/\/tenants\/([^/?#]+)\//);
-    if (tenantMatch && tenantMatch[1] && tenantMatch[1] !== "all") {
-      state.orgCode = tenantMatch[1];
+    if (tenantMatch && tenantMatch[1] && tenantMatch[1].toLowerCase() !== "all") {
+      setOrgCode(tenantMatch[1]);
     }
     const agentMatch = url.match(/\/aeengine\/rest\/([^/?#]+)\/(?:monitoring\/)?agents/);
-    if (agentMatch && agentMatch[1] && agentMatch[1] !== "tenants") {
-      state.orgCode = agentMatch[1];
+    if (agentMatch && agentMatch[1] && agentMatch[1].toLowerCase() !== "tenants") {
+      setOrgCode(agentMatch[1]);
     }
   }
 
@@ -105,6 +131,13 @@
         ? parsed.data
         : [];
       if (!rows.length) return;
+      const fallbackOrg =
+        rows[0]?.orgCode ||
+        rows[0]?.tenantCode ||
+        rows[0]?.workflowConfiguration?.orgCode;
+      if (!state.orgCode && fallbackOrg) {
+        setOrgCode(fallbackOrg);
+      }
       const workflows = new Set();
       const agents = new Set();
       for (const row of rows) {
@@ -115,6 +148,7 @@
       }
       if (workflows.size || agents.size) {
         emit("ae-qf-catalog-items", {
+          scopeKey: state.scopeKey,
           workflows: [...workflows],
           agents: [...agents]
         });
@@ -144,9 +178,13 @@
       name.toLowerCase() === "x-session-token" &&
       value
     ) {
-      const firstCapture = !state.sessionToken;
-      state.sessionToken = String(value);
-      if (firstCapture) {
+      const nextTok = String(value);
+      if (state.sessionToken && state.sessionToken !== nextTok) {
+        resetSessionScope();
+      }
+      const isNewSession = state.sessionToken !== nextTok;
+      state.sessionToken = nextTok;
+      if (isNewSession) {
         emit("ae-qf-session-ready", { hasToken: true });
       }
     }
@@ -156,6 +194,25 @@
   XMLHttpRequest.prototype.send = function (body) {
     const info = this.__aeQf;
     let outgoingBody = body;
+    const cleanPath = info?.url ? info.url.split("?")[0] : "";
+
+    if (info && cleanPath.endsWith("/logout")) {
+      state.sessionToken = null;
+      resetSessionScope();
+    }
+
+    if (info && cleanPath.endsWith("/authenticate")) {
+      this.addEventListener("load", () => {
+        if (this.status >= 200 && this.status < 300 && this.responseText) {
+          try {
+            const data = JSON.parse(this.responseText);
+            if (data?.orgCode) setOrgCode(data.orgCode);
+          } catch {
+            // Ignore non-JSON authenticate response
+          }
+        }
+      });
+    }
 
     if (info && info.method === "POST" && isTargetSearchEndpoint(info.url)) {
       if (state.active) {
@@ -322,6 +379,7 @@
     await Promise.allSettled(tasks);
     if (workflows.size || agents.size) {
       emit("ae-qf-catalog-items", {
+        scopeKey: state.scopeKey,
         workflows: [...workflows],
         agents: [...agents]
       });
@@ -355,6 +413,13 @@
 
   window.addEventListener("ae-qf-fetch-catalogs", () => {
     fetchCatalogs();
+  });
+
+  window.addEventListener("ae-qf-request-scope", () => {
+    emit("ae-qf-scope-changed", {
+      scopeKey: state.scopeKey,
+      orgCode: state.orgCode
+    });
   });
 
   // Yield when the user explicitly interacts with AutomationEdge's native filter controls

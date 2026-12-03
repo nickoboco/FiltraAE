@@ -59,6 +59,17 @@
   white-space: nowrap;
 }
 
+.ae-qf-org-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ae-qf-surface);
+  border: 1px solid var(--ae-qf-border);
+  color: var(--ae-qf-muted);
+  letter-spacing: 0.03em;
+}
+
 .ae-qf-brand-dot {
   width: 8px;
   height: 8px;
