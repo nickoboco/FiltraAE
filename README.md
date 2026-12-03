@@ -1,5 +1,8 @@
 # Quick Filter for AutomationEdge Requests
 
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/71cf7d06-5fd4-4045-b316-47ef3b29225f" />
+
+
 > Unofficial Chrome & Microsoft Edge (Manifest V3) extension that adds an instant quick-filter bar to `https://ondemand.automationedge.com/#/requests/list`.
 
 *[Leia em Português abaixo](#português-brasil)*
