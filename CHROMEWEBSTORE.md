@@ -107,7 +107,8 @@ nickolas.selhorst@gmail.com
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.1 | 2026-12-03 | Isolate presets, favorites, hidden agents, catalogs, and last filter per tenant/portal (orgCode) across login switches | Draft |
+| 1.2.2 | 2026-12-03 | Fix newly favorited workflow pill toggle state (`appliedFilter` check) and validate 22 E2E usability scenarios | Draft |
+| 1.2.1 | 2026-12-03 | Isolate presets, favorites, hidden agents, catalogs, and last filter per tenant/portal (orgCode) across login switches | Published on GitHub |
 | 1.1.1 | 2026-12-03 | Use exact match (eq) when selecting a workflow from dropdown/favorites and add Exact (=) / Contains (~) toggle | Published on GitHub |
 | 1.1.0 | 2026-12-03 | Toggle off active presets on second click, hide/restore legacy agents under + Mais, and add quick × remove button on favorite workflow pills | Published on GitHub |
 | 1.0.0 | 2026-12-03 | Initial release with instant quick filters, agent chips, workflow autocomplete, favorites, presets, and collapsible bar | Published on GitHub |

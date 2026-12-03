@@ -644,6 +644,7 @@
     label,
     placeholder,
     value,
+    appliedValue,
     exactMatch,
     onToggleExact,
     items,
@@ -820,15 +821,19 @@
     if (favorites.length) {
       const favRow = el("div", "ae-qf-fav-row");
       for (const fav of favorites.slice(0, 12)) {
+        const isPillSelected =
+          (appliedValue !== undefined ? appliedValue : value).trim() === fav &&
+          value.trim() === fav;
         const pillWrap = el(
           "div",
-          `ae-qf-fav-pill${value.trim() === fav ? " is-selected" : ""}`
+          `ae-qf-fav-pill${isPillSelected ? " is-selected" : ""}`
         );
         const pillBtn = el("button", "ae-qf-fav-pill-btn", `★ ${fav}`);
         pillBtn.type = "button";
         pillBtn.title = fav;
+        pillBtn.addEventListener("mousedown", (e) => e.preventDefault());
         pillBtn.addEventListener("click", () => {
-          const next = value.trim() === fav ? "" : fav;
+          const next = isPillSelected ? "" : fav;
           onSelect(next);
         });
 
@@ -1324,6 +1329,7 @@
         label: "Workflow Name (Enter ou 🔍)",
         placeholder: "Digite o workflow e aperte Enter...",
         value: store.draftFilter.workflow,
+        appliedValue: store.appliedFilter.workflow,
         exactMatch: store.draftFilter.workflowExact,
         onToggleExact: () => {
           store.draftFilter.workflowExact = !store.draftFilter.workflowExact;
