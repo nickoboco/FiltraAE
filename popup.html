@@ -2,72 +2,333 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
   <title>Quick Filter for AutomationEdge Requests</title>
   <style>
     :root {
       color-scheme: light dark;
+      --brand-light: #ff6b00;
+      --brand-dark: #ff8a2b;
+      --brand: #ff6b00;
+      --brand-hover: #e55f00;
+      --brand-soft: rgb(255 107 0 / 0.12);
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --ring: #0f172a;
     }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand: #ff8a2b;
+        --brand-hover: #ff9c4d;
+        --brand-soft: rgb(255 138 43 / 0.16);
+        --bg: #111827;
+        --surface: #1e293b;
+        --surface-hover: #273549;
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --success: #4ade80;
+        --success-bg: rgb(34 197 94 / 0.16);
+        --ring: #f8fafc;
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --brand: light-dark(#ff6b00, #ff8a2b);
+        --brand-hover: light-dark(#e55f00, #ff9c4d);
+        --brand-soft: light-dark(rgb(255 107 0 / 0.12), rgb(255 138 43 / 0.16));
+        --bg: light-dark(#ffffff, #111827);
+        --surface: light-dark(#f8fafc, #1e293b);
+        --surface-hover: light-dark(#f1f5f9, #273549);
+        --border: light-dark(#e2e8f0, #334155);
+        --text: light-dark(#0f172a, #f1f5f9);
+        --muted: light-dark(#64748b, #94a3b8);
+        --success: light-dark(#15803d, #4ade80);
+        --success-bg: light-dark(#dcfce7, rgb(34 197 94 / 0.16));
+        --ring: light-dark(#0f172a, #f8fafc);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      width: 290px;
+      width: 332px;
       margin: 0;
-      padding: 12px;
+      padding: 14px;
       font-size: 13px;
-      color: CanvasText;
-      background: Canvas;
+      background: var(--bg);
+      color: var(--text);
+      border-top: 3px solid var(--brand);
     }
-    h1 {
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
       font-size: 14px;
-      margin: 0 0 6px 0;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .header-text p {
+      margin: 2px 0 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .portals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .portal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 150ms ease-out, background-color 150ms ease-out;
+    }
+
+    .portal-card.has-filter {
+      border-left-color: var(--brand);
+    }
+
+    .portal-card:hover {
+      background: var(--surface-hover);
+    }
+
+    .portal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .portal-name-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
     }
-    p {
-      margin: 0 0 10px 0;
-      opacity: 0.78;
-      font-size: 12px;
-      line-height: 1.4;
+
+    .portal-org {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .stats {
-      background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
-      border: 1px solid color-mix(in srgb, Canvas 82%, CanvasText 18%);
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      font-size: 12px;
-      line-height: 1.5;
+
+    .filter-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .actions {
-      display: flex;
-      gap: 6px;
-    }
-    button {
-      flex: 1;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border: 1px solid color-mix(in srgb, Canvas 78%, CanvasText 22%);
-      background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
-      color: CanvasText;
-      cursor: pointer;
-      font-size: 12px;
+
+    .filter-badge.idle {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
       font-weight: 600;
     }
-    button.primary {
-      background: #0d6efd;
-      border-color: #0d6efd;
+
+    .portal-rm {
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portal-rm:hover {
+      background: rgb(239 68 68 / 0.14);
+      color: #ef4444;
+    }
+
+    .portal-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric-chip {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feedback {
+      min-height: 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--success);
+      margin-bottom: 8px;
+      opacity: 0;
+      transition: opacity 150ms ease-out;
+    }
+
+    .feedback.is-visible {
+      opacity: 1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 120ms ease-out, opacity 150ms ease-out;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    .actions button {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .actions button:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .actions button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .actions button.primary {
+      background: var(--brand);
+      border-color: var(--brand);
       color: #ffffff;
+    }
+
+    .actions button.primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
     }
   </style>
 </head>
 <body>
-  <h1>Quick Filter for AE Requests</h1>
-  <p>A barra de filtros rápidos aparece automaticamente no topo da página de Requests do AutomationEdge.</p>
-  <div class="stats" id="stats">Carregando...</div>
-  <div class="actions">
-    <button class="primary" id="open-ae" type="button">Abrir Requests</button>
-    <button id="reset-last" type="button">Limpar salvo</button>
+  <header class="header">
+    <img class="header-icon" src="icons/icon48.png" alt="">
+    <div class="header-text">
+      <h1>Quick Filter AE</h1>
+      <p>Filtros rápidos na lista de Requests do AutomationEdge.</p>
+    </div>
+  </header>
+
+  <div class="section-title">
+    <span>Portais configurados</span>
+    <span class="count-pill" id="portal-count">0</span>
   </div>
+
+  <div class="portals-list" id="stats">
+    <div class="empty-state">Carregando...</div>
+  </div>
+
+  <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+  <div class="actions">
+    <button class="primary" id="open-ae" type="button">Abrir OnDemand ↗</button>
+    <button id="reset-last" type="button">Limpar filtro salvo</button>
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>

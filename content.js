@@ -1603,6 +1603,49 @@
   async function init() {
     await loadGlobalPrefs();
     syncMount();
+    if (chrome?.storage?.onChanged?.addListener) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== "local" || !store.scopeKey) return;
+        const change = changes[PROFILE_PREFIX + store.scopeKey];
+        if (!change) return;
+        const nv = change.newValue;
+        if (!nv) {
+          store.presets = getDefaultPresets();
+          store.favoriteWorkflows = [];
+          store.favoriteAgents = [];
+          store.hiddenAgents = [];
+          store.activePresetId = null;
+          store.appliedFilter = createEmptyFilter();
+          store.draftFilter = createEmptyFilter();
+          store.isApplyingOnPage = false;
+          if (isRequestsPage()) {
+            window.dispatchEvent(
+              new CustomEvent("ae-qf-apply", {
+                detail: { active: false, searchFilters: null, skipRefresh: false }
+              })
+            );
+            renderBar();
+          }
+          return;
+        }
+        if (nv.lastFilter === null && hasAnyFilterValue(store.appliedFilter)) {
+          cancelAutoApply();
+          store.lastApiError = null;
+          store.appliedFilter = createEmptyFilter();
+          store.draftFilter = createEmptyFilter();
+          store.activePresetId = null;
+          store.isApplyingOnPage = false;
+          if (isRequestsPage()) {
+            window.dispatchEvent(
+              new CustomEvent("ae-qf-apply", {
+                detail: { active: false, searchFilters: null, skipRefresh: false }
+              })
+            );
+            renderBar();
+          }
+        }
+      });
+    }
     window.addEventListener("hashchange", scheduleSync);
     window.addEventListener("popstate", scheduleSync);
     const observer = new MutationObserver(scheduleSync);

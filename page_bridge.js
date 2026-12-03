@@ -239,12 +239,12 @@
       this.addEventListener("load", () => {
         if (this.status >= 200 && this.status < 300 && this.responseText) {
           collectCatalogFromInstances(this.responseText);
+        } else if (this.status === 401 || this.status === 403) {
+          if (this.status === 401) {
+            state.sessionToken = null;
+            state.active = false;
+          }
         } else if (this.status >= 400 && state.active) {
-          console.warn("[AE Quick Filter] API error", this.status, {
-            url: info.url,
-            sent: outgoingBody,
-            response: this.responseText
-          });
           emit("ae-qf-api-error", {
             status: this.status,
             sent: outgoingBody,
